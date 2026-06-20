@@ -1,0 +1,6 @@
+{
+  "name": "Student Quest",
+  "description": "Your ultimate academic student and lifestyle assistant. Manage your college classes, workout routines with stopwatch/reps counters, assignments tracker, daily missions/objectives with strict leveling XP system, and interactive graphs.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
