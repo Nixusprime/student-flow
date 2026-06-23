@@ -35,6 +35,8 @@ import com.example.data.model.Workout
 import com.example.data.model.WorkoutRecord
 import com.example.ui.components.bounceClick
 import com.example.ui.components.springSpec
+import com.example.ui.components.ProgressCurve
+import com.example.ui.components.EpicBannerCard
 import com.example.ui.viewmodel.MainViewModel
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
@@ -46,50 +48,151 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 fun WorkoutScreen(viewModel: MainViewModel) {
     val workouts by viewModel.allWorkouts.collectAsState()
     val records by viewModel.allRecords.collectAsState()
+    val profile by viewModel.profile.collectAsState()
     val haptic = LocalHapticFeedback.current
 
     var showAddDialog by remember { mutableStateOf(false) }
+    var editingWorkout by remember { mutableStateOf<Workout?>(null) }
     var exerciseFocus by remember { mutableStateOf<Workout?>(null) }
 
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .testTag("workout_screen"),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        // TOP HEADER INTRO
-        item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+    Scaffold(
+        modifier = Modifier.fillMaxSize(),
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        floatingActionButton = {
+            FloatingActionButton(
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    showAddDialog = true
+                },
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+                modifier = Modifier.testTag("add_workout_btn")
             ) {
-                Column {
-                    Text(
-                        text = "ATHLETIC HABITS",
-                        style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.ExtraBold
-                    )
-                    Text(
-                        text = "Strict workout calibration & progress curves",
-                        fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.outline
-                    )
-                }
-                Button(
-                    onClick = { 
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        showAddDialog = true 
-                    },
-                    modifier = Modifier.testTag("add_workout_btn")
+                Row(
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(Icons.Default.Add, contentDescription = "Add")
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text("New Goal")
+                    Icon(Icons.Default.Add, contentDescription = "Add Goal")
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Add Workout", fontWeight = FontWeight.Bold)
                 }
             }
         }
+    ) { innerPadding ->
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .testTag("workout_screen"),
+            contentPadding = PaddingValues(bottom = 80.dp, top = 16.dp, start = 16.dp, end = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            // TOP HEADER INTRO
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    com.example.ui.components.EpicBannerCard(
+                        title = "THE IRON SANCTUARY",
+                        tagline = "Harness physical excellence! Crush training sets to earn glorious combat attributes.",
+                        decorationEmoji = "💪⚡",
+                        modifier = Modifier.padding(bottom = 8.dp)
+                    )
+                    Text(
+                        text = "Strict workout calibration & progress curves",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.outline
+                    )
+                    
+                    // Workout Level & XP progress bar
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f)
+                        ),
+                        border = androidx.compose.foundation.BorderStroke(
+                            width = 1.dp,
+                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
+                        )
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.FitnessCenter,
+                                        contentDescription = "Workout Level",
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Text(
+                                        text = "ATHLETIC LEVEL",
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Black,
+                                        letterSpacing = 1.sp,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(MaterialTheme.colorScheme.primary)
+                                        .padding(horizontal = 8.dp, vertical = 2.dp)
+                                ) {
+                                    Text(
+                                        text = "LVL ${profile.level}",
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onPrimary
+                                    )
+                                }
+                            }
+                            
+                            val neededXp = profile.xpNeededForNextLevel()
+                            val progressFraction = (profile.xp.toFloat() / neededXp).coerceIn(0f, 1f)
+                            
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "Workout XP Progress",
+                                    fontSize = 11.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Text(
+                                    text = "${profile.xp} / ${neededXp} XP",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                            
+                            LinearProgressIndicator(
+                                progress = { progressFraction },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(10.dp)
+                                    .clip(RoundedCornerShape(5.dp)),
+                                color = MaterialTheme.colorScheme.primary,
+                                trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
+                            )
+                        }
+                    }
+                }
+            }
 
         // REDESIGNED COMBINED INTERACTIVE PERFORMANCE TRACKER
         item {
@@ -102,27 +205,6 @@ fun WorkoutScreen(viewModel: MainViewModel) {
                 modifier = Modifier.padding(start = 4.dp, bottom = 4.dp)
             )
             RedesignedWorkoutProgressTracker(workouts = workouts, records = records)
-        }
-
-        // ACTIVE CONSOLE OR WORKOUT PERFORMER
-        item {
-            AnimatedVisibility(
-                visible = exerciseFocus != null,
-                enter = expandVertically() + fadeIn(),
-                exit = shrinkVertically() + fadeOut()
-            ) {
-                exerciseFocus?.let { wk ->
-                    WorkoutPerformerConsole(
-                        workout = wk,
-                        onDismiss = { exerciseFocus = null },
-                        onSaveRecord = { reps, secs ->
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            viewModel.logWorkoutSession(wk.id, wk.name, reps, secs)
-                            exerciseFocus = null
-                        }
-                    )
-                }
-            }
         }
 
         // 3. TARGET WORKOUTS LIST
@@ -177,7 +259,9 @@ fun WorkoutScreen(viewModel: MainViewModel) {
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .bounceClick { exerciseFocus = item }
+                        .bounceClick {
+                            exerciseFocus = if (exerciseFocus?.id == item.id) null else item
+                        }
                         .animateItem(fadeInSpec = springSpec(), placementSpec = springSpec(), fadeOutSpec = springSpec()),
                     shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
@@ -219,11 +303,22 @@ fun WorkoutScreen(viewModel: MainViewModel) {
                                 }
                             }
 
-                            IconButton(
-                                onClick = { viewModel.deleteWorkout(item.id) },
-                                modifier = Modifier.testTag("delete_workout_${item.id}")
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Icon(Icons.Default.Delete, contentDescription = "Delete", tint = MaterialTheme.colorScheme.error.copy(alpha = 0.6f))
+                                IconButton(
+                                    onClick = { editingWorkout = item },
+                                    modifier = Modifier.testTag("edit_workout_${item.id}")
+                                ) {
+                                    Icon(Icons.Default.Edit, contentDescription = "Edit", tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f))
+                                }
+                                IconButton(
+                                    onClick = { viewModel.deleteWorkout(item.id) },
+                                    modifier = Modifier.testTag("delete_workout_${item.id}")
+                                ) {
+                                    Icon(Icons.Default.Delete, contentDescription = "Delete", tint = MaterialTheme.colorScheme.error.copy(alpha = 0.6f))
+                                }
                             }
                         }
 
@@ -239,10 +334,88 @@ fun WorkoutScreen(viewModel: MainViewModel) {
                                 fontStyle = androidx.compose.ui.text.font.FontStyle.Italic
                             )
                         }
+
+                        // Today's log display and UNDO/REDO support!
+                        val todayMs = System.currentTimeMillis()
+                        val isTodayLogged = mRecords.any { rec ->
+                            val cal1 = java.util.Calendar.getInstance().apply { timeInMillis = rec.timestamp }
+                            val cal2 = java.util.Calendar.getInstance().apply { timeInMillis = todayMs }
+                            cal1.get(java.util.Calendar.YEAR) == cal2.get(java.util.Calendar.YEAR) &&
+                            cal1.get(java.util.Calendar.DAY_OF_YEAR) == cal2.get(java.util.Calendar.DAY_OF_YEAR)
+                        }
+
+                        if (isTodayLogged) {
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                val todayRec = mRecords.first { rec ->
+                                    val cal1 = java.util.Calendar.getInstance().apply { timeInMillis = rec.timestamp }
+                                    val cal2 = java.util.Calendar.getInstance().apply { timeInMillis = todayMs }
+                                    cal1.get(java.util.Calendar.YEAR) == cal2.get(java.util.Calendar.YEAR) &&
+                                    cal1.get(java.util.Calendar.DAY_OF_YEAR) == cal2.get(java.util.Calendar.DAY_OF_YEAR)
+                                }
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Check,
+                                        contentDescription = "logged",
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                    Text(
+                                        text = if (item.mode == "STOPWATCH") {
+                                            "Today: ${todayRec.secondsAchieved / 60}m ${todayRec.secondsAchieved % 60}s"
+                                        } else {
+                                            "Today: ${todayRec.repsAchieved} reps"
+                                        },
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+
+                                TextButton(
+                                    onClick = { viewModel.undoLastWorkoutRecord(item.id, item.name) },
+                                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                                    modifier = Modifier.height(30.dp)
+                                ) {
+                                    Icon(Icons.Default.Undo, contentDescription = "Undo", modifier = Modifier.size(13.dp))
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text("Undo Today", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
+
+                        // Inline dynamic performer panel!
+                        AnimatedVisibility(
+                            visible = exerciseFocus?.id == item.id,
+                            enter = expandVertically() + fadeIn(),
+                            exit = shrinkVertically() + fadeOut()
+                        ) {
+                            Column {
+                                Spacer(modifier = Modifier.height(16.dp))
+                                WorkoutPerformerConsole(
+                                    workout = item,
+                                    onDismiss = { exerciseFocus = null },
+                                    onSaveRecord = { reps, secs ->
+                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        viewModel.logWorkoutSession(item.id, item.name, reps, secs)
+                                        exerciseFocus = null
+                                    }
+                                )
+                            }
+                        }
                     }
                 }
             }
         }
+    }
     }
 
     // New Workout modal
@@ -252,6 +425,17 @@ fun WorkoutScreen(viewModel: MainViewModel) {
             onAdd = { name, mode, priority, customColor ->
                 viewModel.addWorkout(name, mode, priority, customColor)
                 showAddDialog = false
+            }
+        )
+    }
+
+    if (editingWorkout != null) {
+        EditWorkoutDialog(
+            workout = editingWorkout!!,
+            onDismiss = { editingWorkout = null },
+            onSave = { updated ->
+                viewModel.updateWorkout(updated)
+                editingWorkout = null
             }
         )
     }
@@ -311,10 +495,10 @@ fun RedesignedWorkoutProgressTracker(workouts: List<Workout>, records: List<Work
             }
             Spacer(modifier = Modifier.height(8.dp))
 
-            val days = listOf("Mon", "Tue", "Wed", "Thu", "Fri")
+            val days = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 days.forEachIndexed { index, dayName ->
                     val isSelected = selectedDayOffset == index
@@ -328,6 +512,8 @@ fun RedesignedWorkoutProgressTracker(workouts: List<Workout>, records: List<Work
                                 Calendar.WEDNESDAY -> 2
                                 Calendar.THURSDAY -> 3
                                 Calendar.FRIDAY -> 4
+                                Calendar.SATURDAY -> 5
+                                Calendar.SUNDAY -> 6
                                 else -> -1
                             }
                             d == index
@@ -338,7 +524,7 @@ fun RedesignedWorkoutProgressTracker(workouts: List<Workout>, records: List<Work
                         modifier = Modifier
                             .weight(1f)
                             .height(40.dp)
-                            .clip(RoundedCornerShape(12.dp))
+                            .clip(RoundedCornerShape(10.dp))
                             .background(
                                 if (isSelected) MaterialTheme.colorScheme.primary
                                 else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
@@ -352,7 +538,7 @@ fun RedesignedWorkoutProgressTracker(workouts: List<Workout>, records: List<Work
                         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                             Text(
                                 text = dayName,
-                                fontSize = 11.sp,
+                                fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
                             )
@@ -383,6 +569,8 @@ fun RedesignedWorkoutProgressTracker(workouts: List<Workout>, records: List<Work
                         Calendar.WEDNESDAY -> 2
                         Calendar.THURSDAY -> 3
                         Calendar.FRIDAY -> 4
+                        Calendar.SATURDAY -> 5
+                        Calendar.SUNDAY -> 6
                         else -> -1
                     }
                     d == selectedDayOffset
@@ -505,7 +693,7 @@ fun RedesignedWorkoutProgressTracker(workouts: List<Workout>, records: List<Work
 @Composable
 fun WeeklySummaryCompactGraph(records: List<WorkoutRecord>) {
     val daySessions = remember(records) {
-        val counts = IntArray(5)
+        val counts = IntArray(7)
         val cal = Calendar.getInstance()
         records.forEach { r ->
             cal.timeInMillis = r.timestamp
@@ -515,9 +703,11 @@ fun WeeklySummaryCompactGraph(records: List<WorkoutRecord>) {
                 Calendar.WEDNESDAY -> 2
                 Calendar.THURSDAY -> 3
                 Calendar.FRIDAY -> 4
+                Calendar.SATURDAY -> 5
+                Calendar.SUNDAY -> 6
                 else -> -1
             }
-            if (index in 0..4) {
+            if (index in 0..6) {
                 counts[index]++
             }
         }
@@ -549,7 +739,7 @@ fun WeeklySummaryCompactGraph(records: List<WorkoutRecord>) {
         }
 
         val points = daySessions.mapIndexed { idx, value ->
-            val x = padding + chartWidth * (idx / 4f)
+            val x = padding + chartWidth * (idx / 6f)
             val propY = value.toFloat() / maxVal
             val y = size.height - padding - (propY * chartHeight)
             Offset(x, y)
@@ -599,7 +789,7 @@ fun WeeklySummaryCompactGraph(records: List<WorkoutRecord>) {
         modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        listOf("Mon", "Tue", "Wed", "Thu", "Fri").forEach { text ->
+        listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun").forEach { text ->
             Text(
                 text = text,
                 fontSize = 10.sp,
@@ -673,17 +863,32 @@ fun WorkoutPerformerConsole(
                     textAlign = TextAlign.Center
                 )
 
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Button(
                         onClick = { isRunning = !isRunning },
-                        colors = ButtonDefaults.buttonColors(containerColor = if (isRunning) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
+                        colors = ButtonDefaults.buttonColors(containerColor = if (isRunning) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.secondary)
                     ) {
                         Icon(if (isRunning) Icons.Default.Pause else Icons.Default.PlayArrow, contentDescription = null)
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text(if (isRunning) "Pause" else "Start stopwatch")
+                        Text(if (isRunning) "Pause" else "Start")
                     }
 
                     if (secondsTicker > 0) {
+                        Button(
+                            onClick = {
+                                isRunning = false
+                                secondsTicker = 0
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.tertiary)
+                        ) {
+                            Icon(Icons.Default.Refresh, contentDescription = "reset")
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("Reset")
+                        }
+
                         Button(
                             onClick = {
                                 isRunning = false
@@ -692,7 +897,7 @@ fun WorkoutPerformerConsole(
                         ) {
                             Icon(Icons.Default.Check, contentDescription = "save")
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Store Session")
+                            Text("Store")
                         }
                     }
                 }
@@ -853,6 +1058,9 @@ fun AddWorkoutDialog(
                 }
 
                 // CUSTOM CHOOSE PROPER COLOR PALETTE GRID:
+                var isCustomColorMode by remember { mutableStateOf(!colorSwatches.contains(chosenColor)) }
+                var customColorInput by remember { mutableStateOf(if (isCustomColorMode) chosenColor else "#005FB8") }
+
                 Text("Select custom color palette", fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -861,19 +1069,65 @@ fun AddWorkoutDialog(
                 ) {
                     colorSwatches.forEach { colStr ->
                         val colHex = Color(android.graphics.Color.parseColor(colStr))
+                        val isPicked = !isCustomColorMode && chosenColor == colStr
                         Box(
                             modifier = Modifier
                                 .size(32.dp)
                                 .clip(CircleShape)
                                 .background(colHex)
                                 .border(
-                                    width = if (chosenColor == colStr) 3.dp else 0.dp,
-                                    color = MaterialTheme.colorScheme.onBackground,
+                                    width = if (isPicked) 2.5.dp else 1.dp,
+                                    color = if (isPicked) MaterialTheme.colorScheme.primary else Color.Transparent,
                                     shape = CircleShape
                                 )
-                                .bounceClick { chosenColor = colStr }
+                                .clickable {
+                                    isCustomColorMode = false
+                                    chosenColor = colStr
+                                }
                         )
                     }
+
+                    // Palette Custom Option
+                    val customColPreview = try { Color(android.graphics.Color.parseColor(customColorInput)) } catch (e: Exception) { MaterialTheme.colorScheme.outline }
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .size(32.dp)
+                            .clip(CircleShape)
+                            .background(if (isCustomColorMode) customColPreview else MaterialTheme.colorScheme.surfaceVariant)
+                            .border(
+                                width = if (isCustomColorMode) 2.5.dp else 1.dp,
+                                color = if (isCustomColorMode) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.3f),
+                                shape = CircleShape
+                            )
+                            .clickable {
+                                isCustomColorMode = true
+                                chosenColor = customColorInput
+                            }
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Palette,
+                            contentDescription = "Custom",
+                            tint = if (isCustomColorMode) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                }
+
+                if (isCustomColorMode) {
+                    OutlinedTextField(
+                        value = customColorInput,
+                        onValueChange = { input ->
+                            customColorInput = input
+                            if (input.matches(Regex("^#[0-9a-fA-F]{6}$"))) {
+                                chosenColor = input
+                            }
+                        },
+                        label = { Text("Custom Hex Accent", fontSize = 10.sp) },
+                        placeholder = { Text("#005FB8", fontSize = 10.sp) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth().height(56.dp)
+                    )
                 }
             }
         },
@@ -897,10 +1151,199 @@ fun AddWorkoutDialog(
 }
 
 @Composable
+fun EditWorkoutDialog(
+    workout: Workout,
+    onDismiss: () -> Unit,
+    onSave: (Workout) -> Unit
+) {
+    var name by remember { mutableStateOf(workout.name) }
+    var selectedMode by remember { mutableStateOf(workout.mode) } // "STOPWATCH" or "REPS"
+    var selectedPriority by remember { mutableStateOf(workout.priority) } // "HIGHER_TIME" or "LOWER_TIME" or "REPS"
+
+    val colorSwatches = listOf(
+        "#FFFF8F00", // Orange
+        "#FF00E5FF", // Cyan
+        "#FFEC407A", // Pink
+        "#FF66BB6A", // Green
+        "#FF7C4DFF", // Lavender Purple
+        "#FF29B6F6", // Deep sky blue
+        "#FFFFEB3B", // Vibrant Lemon
+        "#FFFF8A80"  // Soft Coral Red
+    )
+    var chosenColor by remember { mutableStateOf(workout.hexColor) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                "Modify Workout Quest",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold
+            )
+        },
+        text = {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text("Workout / Habit Name") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth().testTag("edit_workout_name")
+                )
+
+                Text("Calibration Mode", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    FilterChip(
+                        selected = selectedMode == "STOPWATCH",
+                        onClick = {
+                            selectedMode = "STOPWATCH"
+                            selectedPriority = "HIGHER_TIME"
+                        },
+                        label = { Text("Stopwatch / Timer") }
+                    )
+                    FilterChip(
+                        selected = selectedMode == "REPS",
+                        onClick = {
+                            selectedMode = "REPS"
+                            selectedPriority = "REPS"
+                        },
+                        label = { Text("Reps Counter") }
+                    )
+                }
+
+                if (selectedMode == "STOPWATCH") {
+                    Text("Scoring Priority Protocol", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        FilterChip(
+                            selected = selectedPriority == "HIGHER_TIME",
+                            onClick = { selectedPriority = "HIGHER_TIME" },
+                            label = { Text("PLANK (High Time)") }
+                        )
+                        FilterChip(
+                            selected = selectedPriority == "LOWER_TIME",
+                            onClick = { selectedPriority = "LOWER_TIME" },
+                            label = { Text("SPRINT (Low Time)") }
+                        )
+                    }
+                }
+
+                // CUSTOM CHOOSE PROPER COLOR PALETTE GRID:
+                var isCustomColorMode by remember { mutableStateOf(!colorSwatches.contains(chosenColor)) }
+                var customColorInput by remember { mutableStateOf(if (isCustomColorMode) chosenColor else "#005FB8") }
+
+                Text("Select custom color palette", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    colorSwatches.forEach { colStr ->
+                        val colHex = Color(android.graphics.Color.parseColor(colStr))
+                        val isPicked = !isCustomColorMode && chosenColor.equals(colStr, ignoreCase = true)
+                        Box(
+                            modifier = Modifier
+                                .size(32.dp)
+                                .clip(CircleShape)
+                                .background(colHex)
+                                .border(
+                                    width = if (isPicked) 2.5.dp else 1.dp,
+                                    color = if (isPicked) MaterialTheme.colorScheme.primary else Color.Transparent,
+                                    shape = CircleShape
+                                )
+                                .clickable {
+                                    isCustomColorMode = false
+                                    chosenColor = colStr
+                                }
+                        )
+                    }
+
+                    // Palette Custom Option
+                    val customColPreview = try { Color(android.graphics.Color.parseColor(customColorInput)) } catch (e: Exception) { MaterialTheme.colorScheme.outline }
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .size(32.dp)
+                            .clip(CircleShape)
+                            .background(if (isCustomColorMode) customColPreview else MaterialTheme.colorScheme.surfaceVariant)
+                            .border(
+                                width = if (isCustomColorMode) 2.5.dp else 1.dp,
+                                color = if (isCustomColorMode) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.3f),
+                                shape = CircleShape
+                            )
+                            .clickable {
+                                isCustomColorMode = true
+                                chosenColor = customColorInput
+                            }
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Palette,
+                            contentDescription = "Custom",
+                            tint = if (isCustomColorMode) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                }
+
+                if (isCustomColorMode) {
+                    OutlinedTextField(
+                        value = customColorInput,
+                        onValueChange = { input ->
+                            customColorInput = input
+                            if (input.matches(Regex("^#[0-9a-fA-F]{6}$"))) {
+                                chosenColor = input
+                            }
+                        },
+                        label = { Text("Custom Hex Accent", fontSize = 10.sp) },
+                        placeholder = { Text("#005FB8", fontSize = 10.sp) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth().height(56.dp)
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    if (name.isNotBlank()) {
+                        onSave(workout.copy(name = name, mode = selectedMode, priority = selectedPriority, hexColor = chosenColor))
+                    }
+                }
+            ) {
+                Text("Save changes")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel")
+            }
+        }
+    )
+}
+
+@Composable
 fun WorkoutMiniHistoryGraph(records: List<WorkoutRecord>, workout: Workout, color: Color) {
-    // Sort records by timestamp, take up to the last 7 logs
+    // Group records by calendar date, and aggregate reps/seconds to be day-based
     val recentRecords = remember(records) {
-        records.sortedBy { it.timestamp }.takeLast(7)
+        val sdf = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
+        val grouped = records.groupBy { sdf.format(java.util.Date(it.timestamp)) }
+        grouped.map { (dateStr, list) ->
+            WorkoutRecord(
+                id = list.first().id,
+                workoutId = list.first().workoutId,
+                timestamp = list.maxOf { it.timestamp },
+                repsAchieved = list.sumOf { it.repsAchieved },
+                secondsAchieved = list.sumOf { it.secondsAchieved }
+            )
+        }.sortedBy { it.timestamp }.takeLast(7)
     }
 
     if (recentRecords.size < 2) {
@@ -911,13 +1354,13 @@ fun WorkoutMiniHistoryGraph(records: List<WorkoutRecord>, workout: Workout, colo
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(
-                text = "Session Log #1:",
+                text = "Day Progress Log:",
                 fontSize = 10.sp,
                 color = MaterialTheme.colorScheme.outline,
                 fontWeight = FontWeight.Bold
             )
-            val rec = recentRecords.first()
-            val scoreText = if (workout.mode == "REPS") "${rec.repsAchieved} reps" else "${rec.secondsAchieved}s"
+            val rec = recentRecords.firstOrNull()
+            val scoreText = if (rec == null) "0" else (if (workout.mode == "REPS") "${rec.repsAchieved} reps" else "${rec.secondsAchieved}s")
             Text(
                 text = scoreText,
                 fontSize = 10.sp,
@@ -931,11 +1374,11 @@ fun WorkoutMiniHistoryGraph(records: List<WorkoutRecord>, workout: Workout, colo
                     .clip(RoundedCornerShape(3.dp))
                     .background(MaterialTheme.colorScheme.surfaceVariant)
             ) {
-                val factor = if (workout.mode == "REPS") {
+                val factor = if (rec == null) 0.1f else (if (workout.mode == "REPS") {
                     (rec.repsAchieved.toFloat() / 50f).coerceIn(0.1f, 1f)
                 } else {
                     (rec.secondsAchieved.toFloat() / 300f).coerceIn(0.1f, 1f)
-                }
+                })
                 Box(
                     modifier = Modifier
                         .fillMaxHeight()
@@ -952,7 +1395,7 @@ fun WorkoutMiniHistoryGraph(records: List<WorkoutRecord>, workout: Workout, colo
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "VISUAL HABIT TREND (LAST 7 SESSIONS)",
+                    text = "VISUAL HABIT TREND (LAST 7 ACTIVE DAYS)",
                     fontSize = 9.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.outline
@@ -1042,3 +1485,4 @@ fun WorkoutMiniHistoryGraph(records: List<WorkoutRecord>, workout: Workout, colo
         }
     }
 }
+

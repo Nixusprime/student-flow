@@ -2,6 +2,7 @@ package com.example.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
@@ -25,15 +26,6 @@ import com.example.ui.viewmodel.MainViewModel
 @Composable
 fun SettingsScreen(viewModel: MainViewModel, profile: UserProfile) {
 
-    val rawThemeOptions = listOf(
-        ThemeOption("Sleek Interface", "Clean minimalist workspace with professional blue details", "#FF005FB8", "#FFF7F9FC"),
-        ThemeOption("Cosmic Dark", "Deep slate background with cyber violet neon highlights", "#FFBA8DF3", "#FF0F1015"),
-        ThemeOption("Nordic Mint", "Scandinavian light grey workspace with fresh mint accents", "#FF00796B", "#FFF4F7F6"),
-        ThemeOption("Sunset Gold", "Warm obsidian dark canvas styled with sunset amber details", "#FFFFB300", "#FF12100E"),
-        ThemeOption("Retro Terminal", "Brutalist pitch black screen featuring neon matrix green lines", "#FF39FF14", "#050505"),
-        ThemeOption("Rose Sakura", "Elegant delicate pink cherry blossom minimal background", "#FFD81B60", "#FFFFF6F8")
-    )
-
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -41,111 +33,152 @@ fun SettingsScreen(viewModel: MainViewModel, profile: UserProfile) {
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // TOP HEADER
+        // TOP HEADER - Remade to avoid redundant page titles
         item {
-            Column {
+            Column(modifier = Modifier.padding(bottom = 8.dp)) {
                 Text(
-                    text = "SETTINGS & SYSTEM",
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.ExtraBold
-                )
-                Text(
-                    text = "Personalize colors, sound profiles, and physical alerts",
-                    fontSize = 12.sp,
+                    text = "Personalize colors, direct alert notification configurations, and database options",
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium,
                     color = MaterialTheme.colorScheme.outline
                 )
             }
         }
 
-        // 1. GLOBAL PALETTE CHOOSER
+        // 1. TOTAL COLOR THEME CUSTOMIZER
         item {
             Text(
-                text = "CUSTOM COLOR THEMES (MINIMALIST PALETTES)",
+                text = "THEME MODE SELECTION",
                 fontWeight = FontWeight.Bold,
                 fontSize = 11.sp,
                 letterSpacing = 1.sp,
-                color = MaterialTheme.colorScheme.outline,
+                color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(start = 4.dp, bottom = 4.dp)
             )
 
             Card(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().testTag("theme_mode_card"),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 shape = RoundedCornerShape(16.dp),
-                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)),
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    rawThemeOptions.forEach { option ->
-                        val isSelected = profile.selectedTheme == option.name
-                        val primaryAccentColor = Color(android.graphics.Color.parseColor(option.hexPrimary))
-                        val themeBgColor = Color(android.graphics.Color.parseColor(option.hexBg))
+                    Text(
+                        text = "Choose whether the app should render in a crisp Light mode, an ambient Dark mode, or align with your Android system's theme settings.",
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.outline
+                    )
 
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(
-                                    if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
-                                    else Color.Transparent
-                                )
-                                .border(
-                                    width = if (isSelected) 1.dp else 0.dp,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    shape = RoundedCornerShape(12.dp)
-                                )
-                                .bounceClick {
-                                    viewModel.updateTheme(option.name)
-                                }
-                                .padding(12.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Row(
-                                modifier = Modifier.weight(1f),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                verticalAlignment = Alignment.CenterVertically
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        val modesList = listOf(
+                            "LIGHT" to "Light",
+                            "DARK" to "Dark",
+                            "SYSTEM" to "System"
+                        )
+                        modesList.forEach { (modeVal, label) ->
+                            val isSelected = profile.themeMode == modeVal
+                            Button(
+                                onClick = { viewModel.updateThemeMode(modeVal) },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(40.dp)
+                                    .testTag("theme_mode_btn_$modeVal"),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                                    contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                                ),
+                                shape = RoundedCornerShape(8.dp),
+                                contentPadding = PaddingValues(0.dp)
                             ) {
-                                // Double preview badge representing palette accents
-                                Row(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(8.dp))
-                                        .background(themeBgColor)
-                                        .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f), RoundedCornerShape(8.dp))
-                                        .padding(4.dp)
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(16.dp)
-                                            .clip(CircleShape)
-                                            .background(primaryAccentColor)
-                                    )
-                                }
-
-                                Column {
-                                    Text(
-                                        text = option.name,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        fontSize = 14.sp,
-                                        color = MaterialTheme.colorScheme.onSurface
-                                    )
-                                    Text(
-                                        text = option.tagline,
-                                        fontSize = 11.sp,
-                                        color = MaterialTheme.colorScheme.outline
-                                    )
-                                }
+                                Text(text = label, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                             }
-
-                            RadioButton(
-                                selected = isSelected,
-                                onClick = { viewModel.updateTheme(option.name) },
-                                modifier = Modifier.testTag("radio_theme_${option.name.replace(" ", "_")}")
-                            )
                         }
                     }
+
+                    Divider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.08f))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                            Text(
+                                text = "Pure Black (OLED Display)",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = "Forces the background canvas to pitch black during dark mode to improve contrast and conserve battery life.",
+                                fontSize = 11.sp,
+                                color = MaterialTheme.colorScheme.outline
+                            )
+                        }
+                        androidx.compose.material3.Switch(
+                            checked = profile.pureBlack,
+                            onCheckedChange = { viewModel.updatePureBlack(it) },
+                            modifier = Modifier.testTag("pure_black_switch")
+                        )
+                    }
+                }
+            }
+        }
+
+        item {
+            Text(
+                text = "ACCENT COLOR THEME CALIBRATION",
+                fontWeight = FontWeight.Bold,
+                fontSize = 11.sp,
+                letterSpacing = 1.sp,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(start = 4.dp, top = 8.dp, bottom = 4.dp)
+            )
+
+            Card(
+                modifier = Modifier.fillMaxWidth().testTag("custom_colors_card"),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                shape = RoundedCornerShape(16.dp),
+                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)),
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = "Configure custom brand colors for both Light Mode and Dark Mode. The interface will swap dynamically depending on your active theme mode.",
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.outline,
+                        modifier = Modifier.padding(bottom = 8.dp)
+                    )
+
+                    // 1. Light Color Accent
+                    ColorCustomizerRow(
+                        label = "Light Mode Accent Color",
+                        currentHex = profile.lightThemeColorHex,
+                        onColorSelected = { newColor ->
+                            viewModel.updateLightThemeColor(newColor)
+                        }
+                    )
+
+                    Divider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.08f))
+
+                    // 2. Dark Color Accent
+                    ColorCustomizerRow(
+                        label = "Dark Mode Accent Color",
+                        currentHex = profile.darkThemeColorHex,
+                        onColorSelected = { newColor ->
+                            viewModel.updateDarkThemeColor(newColor)
+                        }
+                    )
                 }
             }
         }
@@ -153,32 +186,36 @@ fun SettingsScreen(viewModel: MainViewModel, profile: UserProfile) {
         // 2. STICT REMINDERS CHANNELS (Toggles what to receive)
         item {
             Text(
-                text = "UTILITY REMAINDER ALERTS CONFIGURATION",
+                text = "UTILITY ALERTS CONFIGURATION",
                 fontWeight = FontWeight.Bold,
                 fontSize = 11.sp,
                 letterSpacing = 1.sp,
-                color = MaterialTheme.colorScheme.outline,
-                modifier = Modifier.padding(start = 4.dp, bottom = 4.dp)
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(start = 4.dp, bottom = 4.dp, top = 8.dp)
             )
+        }
 
+        // Section A: CLASSES NOTIFICATION SETTINGS
+        item {
+            Text(
+                text = "CLASSES NOTIFICATION SETTINGS",
+                fontWeight = FontWeight.Bold,
+                fontSize = 10.sp,
+                letterSpacing = 0.8.sp,
+                color = MaterialTheme.colorScheme.outline,
+                modifier = Modifier.padding(start = 6.dp, bottom = 4.dp)
+            )
             Card(
-                modifier = Modifier.fillMaxWidth().testTag("notifications_card"),
+                modifier = Modifier.fillMaxWidth().testTag("notifications_classes_card"),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 shape = RoundedCornerShape(16.dp),
+                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.1f)),
                 elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    Text(
-                        text = "System alert reminders can be customized below. Annoying telemetry notifications are strictly disabled.",
-                        fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.outline,
-                        modifier = Modifier.padding(bottom = 16.dp)
-                    )
-
-                    // Toggle A: Classes Node alarm
                     NotificationToggleItem(
                         title = "College Lecture Alarms",
-                        description = "Simulate prompt alerts on top bar 15 minutes before daily schedule nodes start.",
+                        description = "Triggers class notification signals across your calendar nodes.",
                         checked = profile.notifyClass,
                         onCheckedChange = {
                             viewModel.updateNotificationToggles(
@@ -190,29 +227,50 @@ fun SettingsScreen(viewModel: MainViewModel, profile: UserProfile) {
                         }
                     )
 
-                    Divider(modifier = Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outline.copy(alpha = 0.15f))
+                    if (profile.notifyClass) {
+                        Divider(modifier = Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outline.copy(alpha = 0.08f))
 
-                    // Toggle B: Workouts Reminder
-                    NotificationToggleItem(
-                        title = "Workout Habit Reminders",
-                        description = "System notifications reminding you to store stopwatch reps and track streaks.",
-                        checked = profile.notifyWorkout,
-                        onCheckedChange = {
-                            viewModel.updateNotificationToggles(
-                                cls = profile.notifyClass,
-                                wrk = it,
-                                ass = profile.notifyAssignment,
-                                tsk = profile.notifyTask
-                            )
-                        }
-                    )
+                        NotificationToggleItem(
+                            title = "Strict First Class Alert (15m, Loud)",
+                            description = "Fires 15 minutes before your first class starts with a ringing system alarm.",
+                            checked = profile.notifyClassFirstLoud,
+                            onCheckedChange = { viewModel.updateClassFirstLoud(it) }
+                        )
 
-                    Divider(modifier = Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outline.copy(alpha = 0.15f))
+                        Divider(modifier = Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outline.copy(alpha = 0.08f))
 
-                    // Toggle C: Assignments Deadline Warnings
+                        NotificationToggleItem(
+                            title = "Silent Subsequent Classes (5m, Silent)",
+                            description = "Subsequent classes fire 5 minutes before they start silently, keeping focus undisturbed.",
+                            checked = profile.notifyClassOthersSilent,
+                            onCheckedChange = { viewModel.updateClassOthersSilent(it) }
+                        )
+                    }
+                }
+            }
+        }
+
+        // Section B: ASSIGNMENT NOTIFICATION SETTINGS
+        item {
+            Text(
+                text = "ASSIGNMENTS NOTIFICATION SETTINGS",
+                fontWeight = FontWeight.Bold,
+                fontSize = 10.sp,
+                letterSpacing = 0.8.sp,
+                color = MaterialTheme.colorScheme.outline,
+                modifier = Modifier.padding(start = 6.dp, bottom = 4.dp, top = 8.dp)
+            )
+            Card(
+                modifier = Modifier.fillMaxWidth().testTag("notifications_assignments_card"),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                shape = RoundedCornerShape(16.dp),
+                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.1f)),
+                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
                     NotificationToggleItem(
                         title = "Assignment Deadline Warnings",
-                        description = "Aggressive warnings when an academic homework deadline offset slides below 3 days.",
+                        description = "Enables deadline hazard warning signals when tasks come near priority ranges.",
                         checked = profile.notifyAssignment,
                         onCheckedChange = {
                             viewModel.updateNotificationToggles(
@@ -224,12 +282,57 @@ fun SettingsScreen(viewModel: MainViewModel, profile: UserProfile) {
                         }
                     )
 
-                    Divider(modifier = Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outline.copy(alpha = 0.15f))
+                    if (profile.notifyAssignment) {
+                        Divider(modifier = Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outline.copy(alpha = 0.08f))
 
-                    // Toggle D: Daily Quest Alarms
+                        NotificationToggleItem(
+                            title = "Persistent Due Alerts (Non-Dismissible)",
+                            description = "Locks due notifications in your system drawer. Swipe dismissal is barred until progress climbs.",
+                            checked = profile.notifyAssignmentPersistent,
+                            onCheckedChange = { viewModel.updateAssignmentNotificationPersistent(it) }
+                        )
+                    }
+                }
+            }
+        }
+
+        // Section C: HABIT & QUEST SETTINGS
+        item {
+            Text(
+                text = "HABITS & QUEST REMINDER SETTINGS",
+                fontWeight = FontWeight.Bold,
+                fontSize = 10.sp,
+                letterSpacing = 0.8.sp,
+                color = MaterialTheme.colorScheme.outline,
+                modifier = Modifier.padding(start = 6.dp, bottom = 4.dp, top = 8.dp)
+            )
+            Card(
+                modifier = Modifier.fillMaxWidth().testTag("notifications_habits_card"),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                shape = RoundedCornerShape(16.dp),
+                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.1f)),
+                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    NotificationToggleItem(
+                        title = "Workout Habit Reminders",
+                        description = "System notification prompts to track stopwatch sets and hold athletic streaks.",
+                        checked = profile.notifyWorkout,
+                        onCheckedChange = {
+                            viewModel.updateNotificationToggles(
+                                cls = profile.notifyClass,
+                                wrk = it,
+                                ass = profile.notifyAssignment,
+                                tsk = profile.notifyTask
+                            )
+                        }
+                    )
+
+                    Divider(modifier = Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outline.copy(alpha = 0.08f))
+
                     NotificationToggleItem(
                         title = "Daily Quest Alerts",
-                        description = "Alarms confirming objectives completed and rewarding XP leveling marks.",
+                        description = "Prompts you to finish daily tasks and claims level XP achievements.",
                         checked = profile.notifyTask,
                         onCheckedChange = {
                             viewModel.updateNotificationToggles(
@@ -309,9 +412,154 @@ fun NotificationToggleItem(
     }
 }
 
-data class ThemeOption(
-    val name: String,
-    val tagline: String,
-    val hexPrimary: String,
-    val hexBg: String
-)
+@Composable
+fun ColorCustomizerRow(
+    label: String,
+    currentHex: String,
+    onColorSelected: (String) -> Unit
+) {
+    var expanded by remember { mutableStateOf(false) }
+    var tempHexInput by remember(currentHex) { mutableStateOf(currentHex) }
+
+    val presetColors = listOf(
+        "#005FB8", "#4F46E5", "#00796B", "#009688", "#FFB300", 
+        "#FF6D00", "#D81B60", "#E91E63", "#39FF14", "#0F1015", 
+        "#1E1A17", "#050505", "#FFFFFF", "#F7F9FC", "#1B1B1F"
+    )
+
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { expanded = !expanded }
+                .padding(vertical = 10.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column {
+                Text(
+                    text = label,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 14.sp,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = currentHex,
+                    fontSize = 11.sp,
+                    color = MaterialTheme.colorScheme.outline
+                )
+            }
+            
+            // Color circle preview
+            Box(
+                modifier = Modifier
+                    .size(28.dp)
+                    .clip(CircleShape)
+                    .background(
+                        try { Color(android.graphics.Color.parseColor(currentHex)) } catch (e: Exception) { MaterialTheme.colorScheme.primary }
+                    )
+                    .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f), CircleShape)
+            )
+        }
+
+        if (expanded) {
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 4.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Column(
+                    modifier = Modifier.padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text(
+                        text = "PRESET PALETTES",
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.outline
+                    )
+
+                    // Presets Grid
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        content = {
+                            presetColors.take(8).forEach { colorHex ->
+                                Box(
+                                    modifier = Modifier
+                                        .size(24.dp)
+                                        .clip(CircleShape)
+                                        .background(Color(android.graphics.Color.parseColor(colorHex)))
+                                        .border(
+                                            width = if (currentHex.equals(colorHex, ignoreCase = true)) 2.dp else 1.dp,
+                                            color = if (currentHex.equals(colorHex, ignoreCase = true)) MaterialTheme.colorScheme.primary else Color.Transparent,
+                                            shape = CircleShape
+                                        )
+                                        .clickable { 
+                                            onColorSelected(colorHex)
+                                        }
+                                )
+                            }
+                        }
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        content = {
+                            presetColors.drop(8).forEach { colorHex ->
+                                Box(
+                                    modifier = Modifier
+                                        .size(24.dp)
+                                        .clip(CircleShape)
+                                        .background(Color(android.graphics.Color.parseColor(colorHex)))
+                                        .border(
+                                            width = if (currentHex.equals(colorHex, ignoreCase = true)) 2.dp else 1.dp,
+                                            color = if (currentHex.equals(colorHex, ignoreCase = true)) MaterialTheme.colorScheme.primary else Color.Transparent,
+                                            shape = CircleShape
+                                        )
+                                        .clickable { 
+                                            onColorSelected(colorHex)
+                                        }
+                                )
+                            }
+                        }
+                    )
+
+                    // Custom Hex Picker
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        OutlinedTextField(
+                            value = tempHexInput,
+                            onValueChange = { input ->
+                                tempHexInput = input
+                                if (input.matches(Regex("^#[0-9a-fA-F]{6}$"))) {
+                                    onColorSelected(input)
+                                }
+                            },
+                            label = { Text("Custom Hex Color", fontSize = 10.sp) },
+                            placeholder = { Text("#FFFFFF", fontSize = 10.sp) },
+                            singleLine = true,
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(56.dp)
+                        )
+                        Box(
+                            modifier = Modifier
+                                .size(36.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(
+                                    try { Color(android.graphics.Color.parseColor(tempHexInput)) } catch (e: Exception) { Color.Transparent }
+                                )
+                                .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f), RoundedCornerShape(8.dp))
+                        )
+                    }
+                }
+            }
+        }
+    }
+}

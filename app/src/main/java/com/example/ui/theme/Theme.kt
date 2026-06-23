@@ -6,7 +6,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
+import com.example.data.model.UserProfile
 
 // Let's define the ColorSchemes for all customizable palettes:
 
@@ -121,22 +123,109 @@ val SleekInterface = lightColorScheme(
 
 @Composable
 fun MyApplicationTheme(
-    selectedThemeName: String = "Sleek Interface",
+    profile: UserProfile = UserProfile(),
     content: @Composable () -> Unit,
 ) {
-    val colorScheme = when (selectedThemeName) {
-        "Nordic Mint" -> NordicMint
-        "Sunset Gold" -> SunsetGold
-        "Retro Terminal" -> RetroTerminal
-        "Rose Sakura" -> RoseSakura
-        "Cosmic Dark" -> CosmicDark
-        "Sleek Interface" -> SleekInterface
-        else -> SleekInterface // Default "Sleek Interface"
+    val isSystemDark = isSystemInDarkTheme()
+    val isDark = remember(profile.themeMode, isSystemDark) {
+        when (profile.themeMode) {
+            "LIGHT" -> false
+            "DARK" -> true
+            else -> isSystemDark
+        }
+    }
+
+    val colorScheme = remember(
+        isDark,
+        profile.lightThemeColorHex,
+        profile.darkThemeColorHex,
+        profile.pureBlack
+    ) {
+        if (isDark) {
+            val prim = try { Color(android.graphics.Color.parseColor(profile.darkThemeColorHex)) } catch (e: Exception) { Color(0xFFBA8DF3) }
+            val sec = prim.copy(alpha = 0.85f)
+            val bg = if (profile.pureBlack) Color(0xFF000000) else Color(0xFF0F1015)
+            val surf = if (profile.pureBlack) Color(0xFF101010) else Color(0xFF171921)
+            val surfVariant = if (profile.pureBlack) Color(0xFF1A1A1A) else Color(0xFF262936)
+            val onSurf = Color(0xFFECEEF4)
+            val onPrim = Color.White
+            val onSec = Color.White
+
+            darkColorScheme(
+                primary = prim,
+                onPrimary = onPrim,
+                primaryContainer = prim.copy(alpha = 0.2f),
+                onPrimaryContainer = prim,
+                secondary = sec,
+                onSecondary = onSec,
+                secondaryContainer = sec.copy(alpha = 0.15f),
+                onSecondaryContainer = sec,
+                background = bg,
+                onBackground = onSurf,
+                surface = surf,
+                onSurface = onSurf,
+                surfaceVariant = surfVariant,
+                onSurfaceVariant = Color(0xFFC4C6D0),
+                outline = Color(0xFF8E9099)
+            )
+        } else {
+            val prim = try { Color(android.graphics.Color.parseColor(profile.lightThemeColorHex)) } catch (e: Exception) { Color(0xFF005FB8) }
+            val sec = prim.copy(alpha = 0.85f)
+            val bg = Color(0xFFF7F9FC)
+            val surf = Color(0xFFFFFFFF)
+            val onSurf = Color(0xFF1B1B1F)
+            val onPrim = Color.White
+            val onSec = Color.White
+
+            lightColorScheme(
+                primary = prim,
+                onPrimary = onPrim,
+                primaryContainer = prim.copy(alpha = 0.12f),
+                onPrimaryContainer = prim,
+                secondary = sec,
+                onSecondary = onSec,
+                secondaryContainer = sec.copy(alpha = 0.1f),
+                onSecondaryContainer = sec,
+                background = bg,
+                onBackground = onSurf,
+                surface = surf,
+                onSurface = onSurf,
+                surfaceVariant = Color(0xFFE2E8F0),
+                onSurfaceVariant = Color(0xFF475569),
+                outline = Color(0xFF94A3B8)
+            )
+        }
+    }
+
+    val currentDensity = androidx.compose.ui.platform.LocalDensity.current
+    val configuration = androidx.compose.ui.platform.LocalConfiguration.current
+    val screenWidth = configuration.screenWidthDp
+
+    val scaleFactor = remember(screenWidth) {
+        if (screenWidth < 460) {
+            // Scale smoothly so 380dp gets a comfortable ~12% increase in readability/size ratio
+            1f + (460f - screenWidth) * 0.0015f
+        } else {
+            1f
+        }
+    }
+
+    val customDensity = remember(currentDensity, scaleFactor) {
+        object : androidx.compose.ui.unit.Density {
+            override val density: Float
+                get() = currentDensity.density * scaleFactor
+            override val fontScale: Float
+                get() = currentDensity.fontScale * scaleFactor
+        }
     }
 
     MaterialTheme(
         colorScheme = colorScheme,
-        typography = Typography,
-        content = content
-    )
+        typography = Typography
+    ) {
+        androidx.compose.runtime.CompositionLocalProvider(
+            androidx.compose.ui.platform.LocalDensity provides customDensity,
+            content = content
+        )
+    }
 }

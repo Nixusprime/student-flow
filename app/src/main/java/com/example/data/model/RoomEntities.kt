@@ -7,13 +7,28 @@ import androidx.room.PrimaryKey
 data class UserProfile(
     @PrimaryKey val id: Int = 1,
     val name: String = "Quest Cadet",
+    val motto: String = "Strive for Excellence!",
+    val profilePicUrl: String = "",
     val level: Int = 1,
     val xp: Int = 0,
     val selectedTheme: String = "Sleek Interface",
     val notifyClass: Boolean = true,
     val notifyWorkout: Boolean = true,
     val notifyAssignment: Boolean = true,
-    val notifyTask: Boolean = true
+    val notifyTask: Boolean = true,
+    val primaryColorHex: String = "#005FB8",
+    val secondaryColorHex: String = "#4F46E5",
+    val backgroundColorHex: String = "#F7F9FC",
+    val surfaceColorHex: String = "#FFFFFF",
+    val onSurfaceColorHex: String = "#1B1B1F",
+    val themeMode: String = "SYSTEM", // "LIGHT", "DARK", "SYSTEM"
+    val lightThemeColorHex: String = "#005FB8",
+    val darkThemeColorHex: String = "#BA8DF3",
+    val dashboardOrder: String = "SCHEDULE,WORKOUT,ASSIGNMENTS,MISSIONS",
+    val pureBlack: Boolean = false,
+    val notifyClassFirstLoud: Boolean = true,
+    val notifyClassOthersSilent: Boolean = true,
+    val notifyAssignmentPersistent: Boolean = true
 ) {
     fun xpNeededForNextLevel(): Int {
         return level * 500
@@ -59,7 +74,9 @@ data class Assignment(
     val description: String,
     val dueDate: Long, // due date timestamp
     val isCompleted: Boolean = false,
-    val xpReward: Int = 150
+    val xpReward: Int = 150,
+    val notifyDaysAhead: Int = 3, // 1, 2, or 3 days ahead, user-selected
+    val progressPercent: Int = 0 // 0 to 100 in 5% increments
 )
 
 @Entity(tableName = "missions")
@@ -69,5 +86,7 @@ data class Mission(
     val description: String,
     val isCompleted: Boolean = false,
     val xpReward: Int = 50,
-    val missionType: String = "DAILY" // "DAILY" or "EPIC"
+    val missionType: String = "DAILY", // "DAILY" or "EPIC"
+    val checklistText: String = "", // Serialized string representation of the checklist
+    val resetFrequency: String = "ONCE" // "ONCE", "DAILY", "WEEKLY"
 )

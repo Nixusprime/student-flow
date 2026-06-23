@@ -70,6 +70,8 @@ class AppRepository(private val db: AppDatabase) {
         profileDao.insertProfile(
             UserProfile(
                 name = "Quest Cadet",
+                motto = "Strive for Excellence!",
+                profilePicUrl = "",
                 level = 1,
                 xp = 150,
                 selectedTheme = "Sleek Interface",
@@ -169,10 +171,38 @@ class AppRepository(private val db: AppDatabase) {
 
         // 6. Seed Missions (Task Manager)
         val sampleMissions = listOf(
-            Mission(title = "Morning Grind", description = "Mark your class attendance in today's daily selector page", isCompleted = false, xpReward = 50, missionType = "DAILY"),
-            Mission(title = "Healthy Heart", description = "Complete a workout session of at least 1 minute (Stopwatch or Reps)", isCompleted = false, xpReward = 50, missionType = "DAILY"),
-            Mission(title = "Assignment Conqueror", description = "Submit at least 1 high priority assignment this week", isCompleted = false, xpReward = 100, missionType = "EPIC"),
-            Mission(title = "Absolute Focus", description = "No missed classes or workout notifications disabled for 2 days", isCompleted = false, xpReward = 100, missionType = "EPIC")
+            Mission(
+                title = "Morning Grind",
+                description = "Mark your class attendance in today's daily selector page",
+                isCompleted = false,
+                xpReward = 50,
+                missionType = "DAILY",
+                checklistText = "Arrive at least 5 minutes early@@@0###Organize notebooks & laptop@@@0###Engage in class topic discussions@@@0"
+            ),
+            Mission(
+                title = "Healthy Heart",
+                description = "Complete a workout session of at least 1 minute (Stopwatch or Reps)",
+                isCompleted = false,
+                xpReward = 50,
+                missionType = "DAILY",
+                checklistText = "Warmup stretches for 5 minutes@@@0###Hydrate properly before training@@@0###Achieve target reps or duration milestone@@@0"
+            ),
+            Mission(
+                title = "Assignment Conqueror",
+                description = "Submit at least 1 high priority assignment this week",
+                isCompleted = false,
+                xpReward = 100,
+                missionType = "EPIC",
+                checklistText = "Outline target requirements@@@0###Write draft solutions@@@0###Verify results & double check references@@@0"
+            ),
+            Mission(
+                title = "Absolute Focus",
+                description = "No missed classes or workout notifications disabled for 2 days",
+                isCompleted = false,
+                xpReward = 100,
+                missionType = "EPIC",
+                checklistText = "Enable all push notifications@@@0###Put phone on Do Not Disturb@@@0###Dedicate 30m uninterrupted work sprint@@@0"
+            )
         )
 
         for (m in sampleMissions) {

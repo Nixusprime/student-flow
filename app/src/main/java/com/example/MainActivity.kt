@@ -32,6 +32,15 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import android.Manifest
+import android.os.Build
+
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.geometry.Offset
 
 class MainActivity : ComponentActivity() {
     private val viewModel: MainViewModel by viewModels()
@@ -46,15 +55,51 @@ class MainActivity : ComponentActivity() {
             val profile by viewModel.profile.collectAsState()
             val haptic = LocalHapticFeedback.current
 
+            // Prompt permission automatically on systems supporting it
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                val permissionLauncher = rememberLauncherForActivityResult(
+                    contract = ActivityResultContracts.RequestPermission()
+                ) { isGranted ->
+                    // Handle outcome if needed
+                }
+                LaunchedEffect(Unit) {
+                    permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }
+            }
+
             // Root Application layout with Dynamic Palette selected from profile
-            MyApplicationTheme(selectedThemeName = profile.selectedTheme) {
+            MyApplicationTheme(profile = profile) {
                 
                 // Track currently active navigation destination
                 // Options: "home", "classes", "workouts", "studies", "quests", "settings"
                 var activeTab by remember { mutableStateOf("home") }
+                var isNavBarVisible by remember { mutableStateOf(true) }
+
+                LaunchedEffect(activeTab) {
+                    isNavBarVisible = true
+                }
+
+                val nestedScrollConnection = remember {
+                    object : NestedScrollConnection {
+                        override fun onPreScroll(
+                            available: Offset,
+                            source: NestedScrollSource
+                        ): Offset {
+                            val delta = available.y
+                            if (delta < -15f) {
+                                isNavBarVisible = false
+                            } else if (delta > 15f) {
+                                isNavBarVisible = true
+                            }
+                            return Offset.Zero
+                        }
+                    }
+                }
 
                 Scaffold(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .nestedScroll(nestedScrollConnection),
                     topBar = {
                         AppHeaderBar(
                             activeTab = activeTab,
@@ -70,36 +115,52 @@ class MainActivity : ComponentActivity() {
                         )
                     },
                     bottomBar = {
-                        // Standard Bottom M3 Navigation Bar with fluid active pill indications
-                        NavigationBar(
-                            modifier = Modifier.windowInsetsPadding(WindowInsets.navigationBars),
-                            tonalElevation = 8.dp
+                        AnimatedVisibility(
+                            visible = isNavBarVisible,
+                            enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
+                            exit = slideOutVertically(targetOffsetY = { it }) + fadeOut()
                         ) {
-                            val items = listOf(
-                                NavigationTabItem("home", "Home", Icons.Default.Dashboard, Icons.Outlined.Dashboard, "tab_home"),
-                                NavigationTabItem("classes", "Classes", Icons.Default.CalendarMonth, Icons.Outlined.CalendarMonth, "tab_classes"),
-                                NavigationTabItem("workouts", "Workouts", Icons.Default.FitnessCenter, Icons.Outlined.FitnessCenter, "tab_workouts"),
-                                NavigationTabItem("studies", "Studies", Icons.Default.Assignment, Icons.Outlined.Assignment, "tab_studies"),
-                                NavigationTabItem("quests", "Quests", Icons.Default.EmojiEvents, Icons.Outlined.EmojiEvents, "tab_quests")
-                            )
-
-                            items.forEach { tab ->
-                                val isSelected = activeTab == tab.route
-                                NavigationBarItem(
-                                    selected = isSelected,
-                                    onClick = { 
-                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                        activeTab = tab.route 
-                                    },
-                                    icon = {
-                                        Icon(
-                                            imageVector = if (isSelected) tab.selectedIcon else tab.unselectedIcon,
-                                            contentDescription = tab.label
-                                        )
-                                    },
-                                    label = { Text(tab.label, fontSize = 11.sp, fontWeight = FontWeight.Bold) },
-                                    modifier = Modifier.testTag(tab.testTag)
+                            // Standard Bottom M3 Navigation Bar with fluid active pill indications
+                            NavigationBar(
+                                modifier = Modifier.windowInsetsPadding(WindowInsets.navigationBars),
+                                tonalElevation = 8.dp
+                            ) {
+                                val items = listOf(
+                                    NavigationTabItem("home", "Home", Icons.Default.Dashboard, Icons.Outlined.Dashboard, "tab_home"),
+                                    NavigationTabItem("classes", "Classes", Icons.Default.CalendarMonth, Icons.Outlined.CalendarMonth, "tab_classes"),
+                                    NavigationTabItem("workouts", "Workouts", Icons.Default.FitnessCenter, Icons.Outlined.FitnessCenter, "tab_workouts"),
+                                    NavigationTabItem("studies", "Assignments", Icons.Default.Assignment, Icons.Outlined.Assignment, "tab_assignments"),
+                                    NavigationTabItem("quests", "Quests", Icons.Default.EmojiEvents, Icons.Outlined.EmojiEvents, "tab_quests")
                                 )
+
+                                items.forEach { tab ->
+                                     val isSelected = activeTab == tab.route
+                                    NavigationBarItem(
+                                        selected = isSelected,
+                                        alwaysShowLabel = false,
+                                        onClick = { 
+                                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                            activeTab = tab.route 
+                                        },
+                                        icon = {
+                                            Icon(
+                                                imageVector = if (isSelected) tab.selectedIcon else tab.unselectedIcon,
+                                                contentDescription = tab.label
+                                            )
+                                        },
+                                        label = { 
+                                            Text(
+                                                text = tab.label, 
+                                                fontSize = 11.sp, 
+                                                fontWeight = FontWeight.Bold,
+                                                maxLines = 1,
+                                                softWrap = false,
+                                                overflow = androidx.compose.ui.text.style.TextOverflow.Visible
+                                            ) 
+                                        },
+                                        modifier = Modifier.testTag(tab.testTag)
+                                    )
+                                }
                             }
                         }
                     }
@@ -184,18 +245,10 @@ fun AppHeaderBar(
                 }
 
                 Text(
-                    text = when (activeTab) {
-                        "home" -> "DASHBOARD"
-                        "classes" -> "COLLEGE SCHEDULE"
-                        "workouts" -> "WORKOUT ROUTINES"
-                        "studies" -> "STUDENT TASKS"
-                        "quests" -> "CAMPAIGN QUESTS"
-                        "settings" -> "SYSTEM PREFERENCES"
-                        else -> "STUDENT QUEST"
-                    },
+                    text = "HERO QUEST",
                     fontWeight = FontWeight.Black,
                     fontSize = 15.sp,
-                    letterSpacing = 1.sp,
+                    letterSpacing = 1.5.sp,
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.testTag("header_title")
                 )

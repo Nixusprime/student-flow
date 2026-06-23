@@ -15,7 +15,7 @@ import com.example.data.model.*
         Assignment::class,
         Mission::class
     ],
-    version = 2,
+    version = 8,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
